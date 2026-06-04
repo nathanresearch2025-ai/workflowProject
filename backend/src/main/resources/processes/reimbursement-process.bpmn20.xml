@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:flowable="http://flowable.org/bpmn"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             targetNamespace="http://www.flowable.org/processdef">
+
+    <process id="reimbursementProcess" name="报销审批流程" isExecutable="true">
+
+        <startEvent id="startEvent" name="开始"/>
+        <sequenceFlow id="f1" sourceRef="startEvent" targetRef="managerTask"/>
+
+        <userTask id="managerTask" name="部门经理审批" flowable:candidateGroups="ROLE_MANAGER"/>
+        <sequenceFlow id="f2" sourceRef="managerTask" targetRef="gwManager"/>
+
+        <exclusiveGateway id="gwManager" name="经理结果"/>
+        <sequenceFlow id="f3" sourceRef="gwManager" targetRef="financeTask">
+            <conditionExpression xsi:type="tFormalExpression">${approved == true}</conditionExpression>
+        </sequenceFlow>
+        <sequenceFlow id="f4" sourceRef="gwManager" targetRef="endRejected">
+            <conditionExpression xsi:type="tFormalExpression">${approved == false}</conditionExpression>
+        </sequenceFlow>
+
+        <userTask id="financeTask" name="财务审批" flowable:candidateGroups="ROLE_FINANCE"/>
+        <sequenceFlow id="f5" sourceRef="financeTask" targetRef="gwFinance"/>
+
+        <exclusiveGateway id="gwFinance" name="财务结果"/>
+        <sequenceFlow id="f6" sourceRef="gwFinance" targetRef="hrTask">
+            <conditionExpression xsi:type="tFormalExpression">${approved == true}</conditionExpression>
+        </sequenceFlow>
+        <sequenceFlow id="f7" sourceRef="gwFinance" targetRef="endRejected">
+            <conditionExpression xsi:type="tFormalExpression">${approved == false}</conditionExpression>
+        </sequenceFlow>
+
+        <userTask id="hrTask" name="HR审批" flowable:candidateGroups="ROLE_HR"/>
+        <sequenceFlow id="f8" sourceRef="hrTask" targetRef="gwHr"/>
+
+        <exclusiveGateway id="gwHr" name="HR结果"/>
+        <sequenceFlow id="f9" sourceRef="gwHr" targetRef="endApproved">
+            <conditionExpression xsi:type="tFormalExpression">${approved == true}</conditionExpression>
+        </sequenceFlow>
+        <sequenceFlow id="f10" sourceRef="gwHr" targetRef="endRejected">
+            <conditionExpression xsi:type="tFormalExpression">${approved == false}</conditionExpression>
+        </sequenceFlow>
+
+        <endEvent id="endApproved" name="审批通过结束">
+            <extensionElements>
+                <flowable:executionListener event="end" delegateExpression="${endEventListener}"/>
+            </extensionElements>
+        </endEvent>
+
+        <endEvent id="endRejected" name="审批驳回结束">
+            <extensionElements>
+                <flowable:executionListener event="end" delegateExpression="${endEventListener}"/>
+            </extensionElements>
+        </endEvent>
+
+    </process>
+</definitions>
